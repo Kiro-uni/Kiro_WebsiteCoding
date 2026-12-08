@@ -100,6 +100,106 @@
       transition: opacity 1.8s ease;
     }
 
+    .film-color-window {
+      position: fixed;
+      z-index: 4;
+      top: 50%;
+      left: 50%;
+      width: min(42vw, 520px);
+      height: min(30vh, 220px);
+      overflow: hidden;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .film-color-window::after {
+      position: absolute;
+      inset: 0;
+      border: 2px solid rgba(20, 20, 20, 0.8);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+      content: "";
+    }
+
+    .film-color-window img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: auto;
+      height: var(--strip-height);
+      max-width: none;
+      opacity: 0;
+      user-select: none;
+      -webkit-user-drag: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .color-controls {
+      position: fixed;
+      z-index: 6;
+      top: 18px;
+      left: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .color-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: #222;
+      font: 14px/1.2 Arial, sans-serif;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .color-toggle input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    .color-toggle-track {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex: none;
+      border-radius: 11px;
+      background: #999;
+      transition: background-color 0.2s ease;
+    }
+
+    .color-toggle-track::after {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      content: "";
+      transition: transform 0.2s ease;
+    }
+
+    .color-toggle input:checked + .color-toggle-track {
+      background: #2878d0;
+    }
+
+    .color-toggle input:checked + .color-toggle-track::after {
+      transform: translateX(18px);
+    }
+
+    .color-toggle input:focus-visible + .color-toggle-track {
+      outline: 2px solid #111;
+      outline-offset: 3px;
+    }
+
     .scene.is-open {
       cursor: default;
     }
@@ -110,7 +210,17 @@
     }
 
     .scene.is-open .film-track,
-    .scene.is-open .white-layer {
+    .scene.is-open .white-layer,
+    .scene.is-open .film-color-window,
+    .scene.is-open .color-controls {
+      opacity: 1;
+    }
+
+    .scene.is-open .color-controls {
+      pointer-events: auto;
+    }
+
+    .scene.is-color-inverted .film-color-window img {
       opacity: 1;
     }
 
@@ -126,7 +236,10 @@
       .camera,
       .reel,
       .film-track,
-      .white-layer {
+      .white-layer,
+      .film-color-window,
+      .film-color-window img,
+      .color-controls {
         transition-duration: 0.01ms;
       }
     }
@@ -139,16 +252,36 @@
       <img src="image/胶片反.png" alt="">
     </div>
     <div class="white-layer" aria-hidden="true"></div>
+    <div class="film-color-window" aria-hidden="true">
+      <img src="image/胶片.png" alt="">
+    </div>
     <img class="canvas-image reel" src="image/胶卷.png" alt="">
+    <div class="color-controls">
+      <label class="color-toggle">
+        <input id="color-inversion" type="checkbox">
+        <span class="color-toggle-track" aria-hidden="true"></span>
+        <span>Color Inversion</span>
+      </label>
+    </div>
   </main>
   <script>
     const scene = document.querySelector(".scene");
     const filmTrack = document.querySelector(".film-track");
+    const filmColorWindow = document.querySelector(".film-color-window");
+    const filmColorImage = filmColorWindow.querySelector("img");
+    const colorInversionToggle = document.querySelector("#color-inversion");
     let isOpen = false;
     let isDragging = false;
     let dragStartX = 0;
     let dragStartOffset = 0;
     let filmOffset = 0;
+
+    const alignColorFilm = () => {
+      const trackBounds = filmTrack.getBoundingClientRect();
+      const windowBounds = filmColorWindow.getBoundingClientRect();
+      filmColorImage.style.left = `${trackBounds.left - windowBounds.left}px`;
+      filmColorImage.style.top = `${trackBounds.top - windowBounds.top}px`;
+    };
 
     const updateImageScale = () => {
       const fitScale = Math.min(1, window.innerWidth * 0.9 / 2420, window.innerHeight / 1668);
@@ -163,10 +296,17 @@
       scene.style.setProperty("--reel-right", `${reelRight}px`);
       scene.style.setProperty("--reel-top", `${window.innerHeight / 2 - 42 * reelScale}px`);
       scene.style.setProperty("--strip-height", `${480 * reelScale - 25}px`);
+      alignColorFilm();
     };
 
     updateImageScale();
+    filmTrack.querySelector("img").addEventListener("load", alignColorFilm);
+    filmColorImage.addEventListener("load", alignColorFilm);
     window.addEventListener("resize", updateImageScale);
+
+    colorInversionToggle.addEventListener("change", () => {
+      scene.classList.toggle("is-color-inverted", colorInversionToggle.checked);
+    });
 
     scene.addEventListener("click", () => {
       if (!isOpen) {
@@ -198,6 +338,7 @@
       if (isDragging && scene.hasPointerCapture(event.pointerId)) {
         filmOffset = dragStartOffset + event.clientX - dragStartX;
         filmTrack.style.transform = `translateX(${filmOffset}px)`;
+        alignColorFilm();
       } else if (isOpen) {
         scene.style.cursor = pointerIsOverFilm(event) ? "grab" : "default";
       }
