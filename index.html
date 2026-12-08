@@ -289,13 +289,15 @@
       const reelLeft = window.innerWidth * 0.25;
       const reelImageLeft = window.innerWidth / 2 - 1210 * reelScale;
       const reelRight = reelLeft + 224 * reelScale;
+      const stripHeight = 480 * reelScale - 25;
+      const reelArtCenterY = 1031;
       scene.style.setProperty("--fit-scale", fitScale);
       scene.style.setProperty("--reel-scale", reelScale);
       scene.style.setProperty("--roll-offset-x", `${reelLeft - reelImageLeft - 416 * reelScale}px`);
-      scene.style.setProperty("--roll-offset-y", "-20px");
+      scene.style.setProperty("--roll-offset-y", `${(1668 / 2 - reelArtCenterY) * reelScale}px`);
       scene.style.setProperty("--reel-right", `${reelRight}px`);
-      scene.style.setProperty("--reel-top", `${window.innerHeight / 2 - 42 * reelScale}px`);
-      scene.style.setProperty("--strip-height", `${480 * reelScale - 25}px`);
+      scene.style.setProperty("--reel-top", `${(window.innerHeight - stripHeight) / 2}px`);
+      scene.style.setProperty("--strip-height", `${stripHeight}px`);
       alignColorFilm();
     };
 
